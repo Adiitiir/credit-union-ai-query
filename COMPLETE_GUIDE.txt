@@ -1,0 +1,469 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║        COMPLETE GUIDE: AI-POWERED CREDIT UNION QUERY SYSTEM                 ║
+║                                                                              ║
+║        Everything you need to build this project from scratch               ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 1: WHAT YOU'RE BUILDING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 GOAL: 
+Make data access SO EASY that anyone can query your loan database using plain English,
+without SQL knowledge, without direct database access, and with complete security.
+
+💬 EXAMPLE:
+User types: "Show me all auto loans over $20,000 that are past due"
+AI converts to: SELECT * FROM vw_ActiveLoans WHERE GeneralCategory = 'Autos' 
+                AND Balance > 20000 AND DQDays > 0
+System returns: Clean table with results
+
+🏗️ ARCHITECTURE:
+┌─────────────┐     ┌──────────────┐     ┌─────────────┐     ┌──────────────┐
+│   User in   │────▶│  Web UI      │────▶│  FastAPI    │────▶│ SQL Server   │
+│   Browser   │◀────│  (HTML/JS)   │◀────│  + Claude   │◀────│ (Read-Only)  │
+└─────────────┘     └──────────────┘     └─────────────┘     └──────────────┘
+
+🔒 SECURITY LAYERS:
+✓ Layer 1: Only SELECT queries allowed (no INSERT/UPDATE/DELETE)
+✓ Layer 2: Only predefined views accessible (no raw tables)
+✓ Layer 3: Read-only database user with minimal permissions
+✓ Layer 4: SQL validation before execution
+✓ Layer 5: All queries logged for audit
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 2: STEP-BY-STEP SETUP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 1: DATABASE SETUP
+────────────────────────────────────────────────────────────────────────────────
+
+1. Open SQL Server Management Studio (SSMS)
+2. Copy the entire SQL script below
+3. Execute it (this creates database, tables, views, sample data)
+
+The SQL script is in: setup_database.sql
+It creates:
+- Database: CreditUnion_Demo
+- 25+ realistic loan records (auto, LOC, home equity, personal, RV)
+- 7 master views for safe querying
+- Reference tables (loan types, branches, credit tiers, DQ buckets)
+
+STEP 2: PYTHON ENVIRONMENT
+────────────────────────────────────────────────────────────────────────────────
+
+# Create project folder
+mkdir credit-union-ai-query
+cd credit-union-ai-query
+
+# Create virtual environment
+python -m venv venv
+
+# Activate it
+# Windows:
+venv\Scripts\activate
+# Mac/Linux:
+source venv/bin/activate
+
+# Install dependencies
+pip install fastapi uvicorn pyodbc anthropic pydantic python-dotenv
+
+STEP 3: CONFIGURATION
+────────────────────────────────────────────────────────────────────────────────
+
+Create a file named .env with:
+
+ANTHROPIC_API_KEY=your_api_key_here
+DB_SERVER=localhost
+DB_NAME=CreditUnion_Demo
+DB_DRIVER=ODBC Driver 17 for SQL Server
+DB_TRUSTED_CONNECTION=yes
+
+Get your Anthropic API key from: https://console.anthropic.com/
+
+STEP 4: USE CURSOR TO BUILD THE APP
+────────────────────────────────────────────────────────────────────────────────
+
+Open Cursor and paste the complete prompt from PART 3 below.
+Cursor will build everything for you!
+
+STEP 5: RUN THE APPLICATION
+────────────────────────────────────────────────────────────────────────────────
+
+# Start the backend
+python query_api.py
+
+# Open your browser to:
+http://localhost:8000
+
+# Or if you have the HTML file:
+# Just open index.html in your browser
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 3: COMPLETE CURSOR PROMPT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 COPY EVERYTHING BELOW THIS LINE AND PASTE INTO CURSOR:
+
+────────────────────────────────────────────────────────────────────────────────
+
+Build me a complete AI-powered natural language to SQL query system for a 
+credit union loan database.
+
+PROJECT CONTEXT:
+I work at a credit union. Our team constantly gets requests from other 
+departments asking for data from our loan database. People ask things like 
+"how many auto loans are past due?" or "what's our total delinquent balance?"
+
+Currently, they either:
+1. Ask the data team (slow, creates bottleneck)
+2. Use SSMS directly (most don't know SQL)
+3. Don't get the data they need (bad for business)
+
+SOLUTION I WANT:
+A web interface where anyone can type questions in plain English and get 
+instant answers. The AI converts their question to SQL and returns clean results.
+
+CRITICAL REQUIREMENTS:
+
+1. SECURITY (ABSOLUTELY NON-NEGOTIABLE):
+   ✓ ONLY allow SELECT statements - block any INSERT, UPDATE, DELETE, DROP, 
+     ALTER, CREATE, EXEC, TRUNCATE commands
+   ✓ ONLY query from these 7 approved views (never raw tables):
+      - vw_ActiveLoans
+      - vw_PortfolioByLoanType
+      - vw_DelinquencyReport
+      - vw_CreditTierPerformance
+      - vw_BranchPerformance
+      - vw_PaymentSchedule
+      - vw_ExecutiveDashboard
+   ✓ Use read-only database user with SELECT-only permissions
+   ✓ Validate ALL SQL before execution (multiple validation layers)
+   ✓ Log every query with timestamp and user info
+
+2. TECH STACK:
+   - Backend: Python FastAPI
+   - AI: Anthropic Claude API (model: claude-sonnet-4-20250514)
+   - Database: SQL Server (already set up with views)
+   - Database Driver: pyodbc
+   - Frontend: Clean HTML/JavaScript (NO frameworks - keep it simple)
+
+3. AI SYSTEM PROMPT DESIGN:
+   When calling Claude, send a system prompt that:
+   - Lists all 7 approved views with descriptions
+   - Explains database schema (loan types, delinquency buckets, credit tiers)
+   - ENFORCES SELECT-only queries
+   - Requires JSON response: {"sql": "...", "explanation": "...", "view_used": "..."}
+   - Provides business context about credit union loans
+   
+   Database Context for Claude:
+   - Delinquency measured in DQDays (0 = current, >0 = past due)
+   - Delinquency buckets: Current, 1-29, 30-59, 60-89, 90-119, 120-179, 180-359, 360+
+   - Credit tiers: A+ (725-900), A (690-724), B (660-689), C (620-659), D (580-619)
+   - Loan types: Auto (new/used), Line of Credit, Home Equity, Personal, RV, Credit Card
+   - Interest rates stored as percentages (5.99 = 5.99%)
+   - Balances in USD
+
+4. API ENDPOINTS:
+   
+   GET /
+   - Health check
+   - Returns: status, database_connected, approved_views list, timestamp
+   
+   POST /query
+   - Main endpoint for natural language queries
+   - Request: {"question": "your question", "user_id": "optional"}
+   - Response: {
+       "question": "original question",
+       "sql_query": "generated SQL",
+       "results": [array of result rows],
+       "row_count": number,
+       "explanation": "what the query does",
+       "execution_time_ms": number,
+       "view_used": "view name"
+     }
+   
+   GET /views
+   - List all approved views with descriptions
+   
+   GET /sample-questions
+   - Return example questions users can ask
+
+5. SQL VALIDATION FUNCTION:
+   Create a validate_sql_safety() function that:
+   - Converts SQL to uppercase
+   - Checks for dangerous keywords: INSERT, UPDATE, DELETE, DROP, ALTER, 
+     CREATE, TRUNCATE, EXEC, EXECUTE, SP_, XP_
+   - Ensures query starts with SELECT
+   - Verifies at least one approved view is referenced
+   - Raises HTTPException with clear error if validation fails
+
+6. DATABASE CONNECTION:
+   ```python
+   def get_db_connection():
+       conn_str = (
+           f"DRIVER={{ODBC Driver 17 for SQL Server}};"
+           f"SERVER=localhost;"
+           f"DATABASE=CreditUnion_Demo;"
+           f"Trusted_Connection=yes;"
+       )
+       return pyodbc.connect(conn_str)
+   ```
+
+7. FRONTEND REQUIREMENTS:
+   Create a modern, professional single-page web app with:
+   
+   LAYOUT:
+   - Header with title and description
+   - Main content area: query input + results
+   - Sidebar: sample questions (clickable) + available views
+   
+   QUERY INPUT SECTION:
+   - Large text input for questions
+   - "Ask Question" button (primary CTA)
+   - "Clear" button
+   
+   RESULTS DISPLAY:
+   - Show original question
+   - Show generated SQL in code block (syntax highlighted if possible)
+   - Display stats: row count, execution time, view used
+   - Results table (clean, modern, with alternating row colors)
+   - Loading state while query runs
+   
+   SIDEBAR:
+   - "Sample Questions" section
+     * 10+ example questions
+     * Clickable - fills input when clicked
+   - "Available Views" section
+     * List of 7 views with descriptions
+   
+   ERROR HANDLING:
+   - Show friendly error messages (not technical stack traces)
+   - Different messages for: database errors, AI errors, validation errors
+   - Red/warning styling for errors
+   
+   STYLING:
+   - Modern gradient background (purple/blue)
+   - White cards with shadows for content areas
+   - Clean typography (system fonts)
+   - Responsive (works on mobile and desktop)
+   - Professional look (this will be demoed to executives!)
+
+8. SAMPLE QUESTIONS TO INCLUDE:
+   - "What is our total portfolio balance?"
+   - "Show me all delinquent loans over 60 days"
+   - "How many auto loans do we have?"
+   - "What's the average interest rate by loan type?"
+   - "Show me loans due this week"
+   - "Which branch has the highest delinquency rate?"
+   - "What's our total interest income year-to-date?"
+   - "Show me all loans with credit tier A+"
+   - "How many loans are in each delinquency bucket?"
+   - "What's the average FICO score by loan type?"
+   - "Show me the top 10 largest loans"
+   - "What's our delinquency rate for home equity loans?"
+
+9. ERROR HANDLING:
+   - Wrap all database calls in try/except
+   - Wrap all AI API calls in try/except
+   - Validate SQL before executing
+   - Return user-friendly error messages
+   - Log errors server-side for debugging
+   - Handle connection failures gracefully
+
+10. FILE STRUCTURE:
+    Create these files:
+    
+    query_api.py - FastAPI backend with all endpoints
+    index.html - Single-page frontend application
+    requirements.txt - Python dependencies:
+      fastapi==0.104.1
+      uvicorn[standard]==0.24.0
+      pyodbc==5.0.1
+      anthropic==0.7.8
+      pydantic==2.5.0
+      python-dotenv==1.0.0
+    
+    .env - Configuration:
+      ANTHROPIC_API_KEY=your_key_here
+      DB_SERVER=localhost
+      DB_NAME=CreditUnion_Demo
+      DB_DRIVER=ODBC Driver 17 for SQL Server
+      DB_TRUSTED_CONNECTION=yes
+    
+    README.md - Setup instructions
+
+11. CODE QUALITY:
+    - Add helpful comments explaining security measures
+    - Use type hints in Python
+    - Follow PEP 8 style guide
+    - Clear variable names
+    - Separate concerns (validation, execution, formatting)
+
+12. TESTING CHECKLIST:
+    After building, I need to test:
+    ✓ Various natural language questions
+    ✓ SQL injection attempts (should be blocked)
+    ✓ Error handling (bad questions, DB disconnection)
+    ✓ Only approved views can be queried
+    ✓ Results display correctly
+    ✓ Sample questions work
+    ✓ Different browsers
+
+BUILD THIS NOW:
+
+Create a complete, production-ready system following ALL requirements above.
+
+The goal: Make data access SO EASY that non-technical users can self-serve 
+their reporting needs, while maintaining COMPLETE SECURITY through read-only 
+views and multiple validation layers.
+
+This will be demoed to our VP, so make the UI professional and modern.
+
+Include comprehensive error handling, validation, and helpful comments in the code.
+
+DO NOT skip any of the security requirements - they are critical.
+
+────────────────────────────────────────────────────────────────────────────────
+
+📋 END OF CURSOR PROMPT
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 4: WHAT TO DEMO TO YOUR VP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+DEMO SCRIPT (5-10 minutes):
+
+1. SHOW THE PROBLEM (30 seconds)
+   "Currently, when people need data, they either email us or struggle with SSMS.
+    This creates bottlenecks and delays."
+
+2. SHOW THE SOLUTION (1 minute)
+   Open the web interface
+   "Now, anyone can ask questions in plain English..."
+   
+3. LIVE DEMO (3-5 minutes)
+   Type: "What is our total portfolio balance?"
+   Show: Clean results, fast response
+   
+   Type: "Show me all auto loans that are past due"
+   Show: Filtered results, proper data
+   
+   Type: "Which branch has the highest delinquency rate?"
+   Show: Aggregated analysis
+   
+   Click a sample question from sidebar
+   Show: How easy it is
+
+4. SHOW THE SECURITY (2 minutes)
+   Open the code briefly, point out:
+   - "Only reads data, cannot modify"
+   - "Uses predefined views, not raw tables"
+   - "Multiple validation layers"
+   - "All queries logged"
+   
+   Try something malicious: "DELETE FROM loans"
+   Show: System blocks it with clear error
+
+5. DISCUSS BENEFITS (2 minutes)
+   ✓ Self-service data access
+   ✓ Reduces data team bottleneck
+   ✓ Faster decision-making
+   ✓ No SQL training needed
+   ✓ Maintains data security
+   ✓ Consistent results (master views)
+   ✓ Audit trail of queries
+
+6. NEXT STEPS
+   "This is a proof of concept with dummy data.
+    Next steps:
+    - Connect to our actual database
+    - Create production views
+    - Add authentication
+    - Pilot with 2-3 departments
+    - Gather feedback and iterate"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 5: TROUBLESHOOTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PROBLEM: "Database connection failed"
+SOLUTION: 
+- Check SQL Server is running
+- Verify server name in .env (might be .\SQLEXPRESS)
+- Check Windows Firewall
+- Ensure ODBC Driver 17 is installed
+
+PROBLEM: "Module 'pyodbc' not found"
+SOLUTION:
+pip install pyodbc
+# On Linux, also run:
+sudo apt-get install unixodbc-dev
+
+PROBLEM: "Anthropic API error"
+SOLUTION:
+- Verify API key in .env file
+- Check you have credits: https://console.anthropic.com/
+- Test API key: curl https://api.anthropic.com/v1/messages \
+  -H "x-api-key: YOUR_KEY" -H "anthropic-version: 2023-06-01" \
+  -d '{"model":"claude-sonnet-4-20250514","max_tokens":10,"messages":[{"role":"user","content":"Hi"}]}'
+
+PROBLEM: "ODBC Driver not found"
+SOLUTION:
+Download from: https://docs.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server
+
+PROBLEM: "Query rejected - unsafe SQL"
+SOLUTION:
+This is working correctly! The system blocked potentially dangerous SQL.
+Try rephrasing your question.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 6: PRODUCTION CHECKLIST
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Before going to production with real data:
+
+[ ] Create read-only SQL user with SELECT-only permissions
+[ ] Test all views return correct, consistent data
+[ ] Add authentication (JWT, SSO, or API keys)
+[ ] Enable HTTPS (SSL certificates)
+[ ] Add rate limiting (prevent abuse)
+[ ] Set up monitoring and alerting
+[ ] Configure logging (store queries, errors, performance)
+[ ] Test with actual users from different departments
+[ ] Create documentation for end users
+[ ] Set up backup/disaster recovery
+[ ] Performance test with real query volume
+[ ] Review and approve all sample questions
+[ ] Get security team approval
+[ ] Plan phased rollout (pilot → full deployment)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 7: FILES INCLUDED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+You have these files:
+
+1. setup_database.sql - Complete database setup with sample data
+2. CURSOR_PROMPT.txt - Detailed prompt for Cursor AI
+3. query_api.py - Working FastAPI backend (reference)
+4. requirements.txt - Python dependencies
+5. .env.example - Environment configuration template
+6. README.md - Complete documentation
+7. THIS FILE - Complete guide
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎉 YOU'RE READY TO BUILD!
+
+1. Run the SQL script in SSMS
+2. Open Cursor
+3. Paste the prompt from PART 3
+4. Let Cursor build everything
+5. Test and demo
+
+Good luck with your VP presentation! 🚀
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

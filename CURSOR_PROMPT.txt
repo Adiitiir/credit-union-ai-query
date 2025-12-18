@@ -1,0 +1,157 @@
+CURSOR AI ASSISTANT PROMPT - Credit Union Query System
+======================================================
+
+Build me a complete AI-powered natural language to SQL query system for a credit union loan database.
+
+PROJECT OVERVIEW:
+I want users to ask questions in plain English like "show me all delinquent loans" and have AI convert that to SQL and return results in a clean interface.
+
+ARCHITECTURE:
+User → Web Interface → Python FastAPI → Claude AI → SQL Server (Read-Only Views)
+
+TECH STACK:
+- Backend: Python FastAPI
+- AI: Anthropic Claude API (claude-sonnet-4-20250514)
+- Database: SQL Server with predefined read-only views
+- Frontend: Simple HTML/JavaScript (no framework needed)
+- Database Driver: pyodbc
+
+CRITICAL REQUIREMENTS:
+
+1. SECURITY - ABSOLUTELY CRITICAL:
+   ✓ ONLY allow SELECT statements - block INSERT, UPDATE, DELETE, DROP, ALTER, CREATE, EXEC
+   ✓ ONLY query from approved views (listed below) - never raw tables
+   ✓ Use read-only database user with SELECT-only permissions
+   ✓ Validate all SQL before execution
+   ✓ Log all queries with timestamps and user info
+   ✓ Rate limiting on API endpoints
+
+2. DATABASE VIEWS (these are the ONLY things users can query):
+   - vw_ActiveLoans: All active loan details
+   - vw_PortfolioByLoanType: Portfolio summary by loan type
+   - vw_DelinquencyReport: Delinquency analysis by bucket
+   - vw_CreditTierPerformance: Performance by credit tier (A+, A, B, C, D)
+   - vw_BranchPerformance: Branch-level metrics
+   - vw_PaymentSchedule: Payment schedule and due dates
+   - vw_ExecutiveDashboard: High-level executive summary
+
+3. AI PROMPT DESIGN:
+   Send Claude a system prompt that:
+   - Lists all approved views and their descriptions
+   - Explains the database schema (loan types, delinquency buckets, credit tiers)
+   - Enforces SELECT-only queries
+   - Requires JSON response format: {"sql": "...", "explanation": "...", "view_used": "..."}
+   - Provides business context (this is loan data for a credit union)
+
+4. API ENDPOINTS NEEDED:
+   GET  /              → Health check + list of approved views
+   POST /query         → Main endpoint: {"question": "your question here"}
+   GET  /views         → List all approved views with descriptions
+   GET  /sample-questions → Return example questions users can ask
+
+5. RESPONSE FORMAT:
+   {
+     "question": "original question",
+     "sql_query": "generated SQL",
+     "results": [...array of result rows...],
+     "row_count": 42,
+     "explanation": "what the query does",
+     "execution_time_ms": 123.45,
+     "view_used": "vw_ActiveLoans"
+   }
+
+6. FRONTEND FEATURES:
+   - Clean, modern UI with gradient background
+   - Text input for natural language questions
+   - "Ask" button to submit query
+   - Display generated SQL in a code block
+   - Show results in a clean table
+   - Show stats: row count, execution time, view used
+   - Sidebar with sample questions (clickable to auto-fill)
+   - Error handling with friendly messages
+   - Loading state while query runs
+
+7. SAMPLE QUESTIONS TO INCLUDE:
+   - "What is our total portfolio balance?"
+   - "Show me all delinquent loans over 60 days"
+   - "How many auto loans do we have?"
+   - "What's the average interest rate by loan type?"
+   - "Show me loans due this week"
+   - "Which branch has the highest delinquency rate?"
+   - "What's our total interest income year-to-date?"
+   - "Show me all loans with credit tier A+"
+   - "How many loans are in each delinquency bucket?"
+   - "What's the average FICO score by loan type?"
+
+8. DATABASE CONNECTION:
+   Use this connection string pattern:
+   ```python
+   conn_str = (
+       f"DRIVER={{ODBC Driver 17 for SQL Server}};"
+       f"SERVER=localhost;"  # Update as needed
+       f"DATABASE=CreditUnion_Demo;"
+       f"Trusted_Connection=yes;"  # Or use username/password
+   )
+   ```
+
+9. ERROR HANDLING:
+   - Validate SQL safety before execution
+   - Catch database connection errors
+   - Handle AI API failures gracefully
+   - Show user-friendly error messages (not technical stack traces)
+   - Log all errors server-side
+
+10. FILE STRUCTURE:
+    ```
+    project/
+    ├── backend/
+    │   ├── main.py              # FastAPI application
+    │   ├── requirements.txt      # Python dependencies
+    │   └── config.py            # Configuration settings
+    ├── frontend/
+    │   └── index.html           # Single-page application
+    ├── database/
+    │   └── setup.sql            # Database creation script
+    └── README.md                # Setup instructions
+    ```
+
+PYTHON DEPENDENCIES (requirements.txt):
+```
+fastapi==0.104.1
+uvicorn==0.24.0
+pyodbc==5.0.1
+anthropic==0.7.8
+pydantic==2.5.0
+python-dotenv==1.0.0
+```
+
+ENVIRONMENT VARIABLES NEEDED:
+```
+ANTHROPIC_API_KEY=your_api_key_here
+DB_SERVER=localhost
+DB_NAME=CreditUnion_Demo
+DB_DRIVER=ODBC Driver 17 for SQL Server
+```
+
+DEPLOYMENT NOTES:
+- Run backend: `uvicorn main:app --reload --host 0.0.0.0 --port 8000`
+- Frontend can be served statically or via the FastAPI app
+- Database setup script creates all tables, views, and sample data
+- Ensure SQL Server is accessible and ODBC driver is installed
+
+TESTING CHECKLIST:
+✓ Test with various natural language questions
+✓ Verify SQL injection prevention (try malicious queries)
+✓ Test error handling (bad questions, DB disconnection)
+✓ Verify only approved views can be queried
+✓ Check response times and add caching if needed
+✓ Test on different browsers
+✓ Verify proper data formatting (dates, decimals)
+
+BUILD THIS NOW:
+Create a complete, production-ready system following all these requirements. 
+Make the UI modern and professional - this will be demoed to executives.
+Include comprehensive error handling and validation.
+Add helpful comments in the code explaining the security measures.
+
+The goal is to make data access SO EASY that non-technical users can self-serve their reporting needs without bothering the data team, while maintaining complete security through read-only views.
